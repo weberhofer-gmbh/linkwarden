@@ -13,12 +13,10 @@ import pdfHandler from "./preservationScheme/pdfHandler";
 import { LinkWithCollectionOwnerAndTags } from "@linkwarden/types/global";
 import { isArchivalTag } from "@linkwarden/lib/isArchivalTag";
 import { ArchivalSettings } from "@linkwarden/types/global";
-import { getDefaultContextOptions } from "./browser";
 import {
   assertUrlIsSafeForServerSideFetch,
   UnsafeUrlError,
 } from "@linkwarden/lib/ssrf";
-import protectPageRequests from "./protectPageRequests";
 
 const BROWSER_TIMEOUT = Number(process.env.BROWSER_TIMEOUT) || 5;
 
@@ -74,10 +72,7 @@ export default async function archiveHandler(
     }, BROWSER_TIMEOUT * 60000);
   });
 
-  const contextOptions = getDefaultContextOptions();
-  const context = await browser.newContext(contextOptions);
-  await protectPageRequests(context);
-  const page = await context.newPage();
+  const page = await browser.contexts()[0].newPage();
 
   createFolder({ filePath: `archives/preview/${link.collectionId}` });
   createFolder({ filePath: `archives/${link.collectionId}` });
@@ -105,7 +100,6 @@ export default async function archiveHandler(
           archiveAsWaybackMachine: user.archiveAsWaybackMachine,
           aiTag: user.aiTaggingMethod !== AiTaggingMethod.DISABLED,
         };
-
   try {
     await Promise.race([
       (async () => {
@@ -226,7 +220,7 @@ export default async function archiveHandler(
       await removeFiles(link.id, link.collectionId);
     }
 
-    await context?.close().catch(() => {});
+    await page.close();
   }
 }
 
