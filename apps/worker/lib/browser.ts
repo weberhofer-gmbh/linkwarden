@@ -1,14 +1,12 @@
-import {
-  chromium,
-  devices,
-  type Browser,
-  type LaunchOptions,
-  type BrowserContextOptions,
-} from "playwright";
+import { type Browser, type BrowserContextOptions, chromium, devices, type LaunchOptions } from "playwright";
 
 export function getBrowserOptions(): LaunchOptions {
   let browserOptions: LaunchOptions = {
     // headless: false,
+    args: process.env.BROWSER_EXTENSION && process.env.BROWSER_CONTEXT ? [
+      `--disable-extensions-except=${process.env.BROWSER_EXTENSION}`,
+      `--load-extension=${process.env.BROWSER_EXTENSION}`
+    ] : []
   };
 
   if (process.env.PROXY) {
@@ -57,5 +55,5 @@ export async function launchBrowser(): Promise<Browser> {
     return chromium.connectOverCDP(process.env.PLAYWRIGHT_WS_URL);
   }
 
-  return chromium.launch(browserOptions);
+  return process.env.BROWSER_CONTEXT ? (await chromium.launchPersistentContext(process.env.BROWSER_CONTEXT, browserOptions)).browser() ?? await chromium.launch(browserOptions) : await chromium.launch(browserOptions);
 }
